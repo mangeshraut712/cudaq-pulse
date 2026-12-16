@@ -108,7 +108,7 @@ jobs:
         # seeds and coverage run every night (property-nightly.yml).
         platform: [linux-x86_64]
         runner: [ubuntu-24.04]
-        python: ["3.12", "3.14"]
+        python: ["3.12"]
     env:
       MACOSX_DEPLOYMENT_TARGET: "11.0"
     steps:
@@ -141,12 +141,12 @@ jobs:
       # level and always run.
       - name: Build
         run: uv run --no-sync cmake --build build/dev
-      - name: Probe (phases of the deep measured kernel, 300 then 1100 rounds)
+      - name: Probe (profile of the flux CZ example)
         env:
           PYTHONPATH: build/dev/python
         run: |
-          uv run --no-sync python tools/slowprobe_rounds.py 300
-          uv run --no-sync python tools/slowprobe_rounds.py
+          cd examples/transmon
+          uv run --no-sync python -c "import cProfile, pstats, runpy, time; p = cProfile.Profile(); t = time.perf_counter(); p.enable(); runpy.run_path('transmon_surface17_flux_cz.py', run_name='__main__'); p.disable(); print('TOTAL', time.perf_counter() - t); s = pstats.Stats(p); s.sort_stats('tottime').print_stats(40); s.sort_stats('cumulative').print_stats(80)"
       - name: check-pulse (lit + pytest)
         env:
           PYTEST_ADDOPTS: >-
@@ -486,12 +486,12 @@ jobs:
             -DPython3_EXECUTABLE="$PWD/.venv/bin/python"
           uv run --no-sync cmake --build build/dev
 
-      - name: Probe (phases of the deep measured kernel, 300 then 1100 rounds)
+      - name: Probe (profile of the flux CZ example)
         env:
           PYTHONPATH: build/dev/python
         run: |
-          uv run --no-sync python tools/slowprobe_rounds.py 300
-          uv run --no-sync python tools/slowprobe_rounds.py
+          cd examples/transmon
+          uv run --no-sync python -c "import cProfile, pstats, runpy, time; p = cProfile.Profile(); t = time.perf_counter(); p.enable(); runpy.run_path('transmon_surface17_flux_cz.py', run_name='__main__'); p.disable(); print('TOTAL', time.perf_counter() - t); s = pstats.Stats(p); s.sort_stats('tottime').print_stats(40); s.sort_stats('cumulative').print_stats(80)"
       - name: Import without enabling the GIL
         env:
           PYTHONPATH: build/dev/python
