@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+# Temporary probe: which shared GPU runner labels pick up this repository's jobs.
+name: gpu-runner-probe
+on:
+  push:
+    branches: [gpu-runner-probe]
+permissions: {}
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        label:
+          - linux-amd64-gpu-l4-latest-1
+          - linux-amd64-gpu-t4-latest-1
+          - linux-amd64-gpu-t4-earliest-1
+          - linux-amd64-gpu-a100-latest-1
+          - linux-arm64-gpu-a100-latest-1
+          - linux-amd64-gpu-h100-latest-1
+    runs-on: ${{ matrix.label }}
+    timeout-minutes: 5
+    steps:
+      - run: nvidia-smi && uname -m && cat /etc/os-release | head -3
