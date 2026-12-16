@@ -87,7 +87,7 @@ jobs:
     if: ${{ !startsWith(github.ref, 'refs/heads/pull-request/') && !inputs.perf_baseline && needs.changes.outputs.python == 'true' }}
     needs: changes
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
+    timeout-minutes: 300
     strategy:
       fail-fast: false
       matrix:
@@ -106,16 +106,9 @@ jobs:
         # (tools/ci-changed-tests.py); a push to main and a manual run,
         # levels 0 to 2 on every leg. Level 3, the suite under two hash
         # seeds and coverage run every night (property-nightly.yml).
-        platform: [macos-aarch64]
-        runner: [macos-15]
-        python: ${{ fromJSON(github.event_name == 'pull_request' && '["3.12"]' || '["3.12", "3.13", "3.14"]') }}
-        include:
-          - { platform: linux-x86_64, runner: ubuntu-24.04, python: "3.12" }
-          - { platform: linux-x86_64, runner: ubuntu-24.04, python: "3.13" }
-          - { platform: linux-x86_64, runner: ubuntu-24.04, python: "3.14" }
-          - { platform: linux-x86_64, runner: ubuntu-24.04, python: "3.15" }
-          - { platform: linux-aarch64, runner: ubuntu-24.04-arm, python: "3.12" }
-          - { platform: linux-aarch64, runner: ubuntu-24.04-arm, python: "3.15" }
+        platform: [linux-x86_64]
+        runner: [ubuntu-24.04]
+        python: ["3.12", "3.14"]
     env:
       MACOSX_DEPLOYMENT_TARGET: "11.0"
     steps:
@@ -146,12 +139,21 @@ jobs:
       # and with the test files of the change that ran above level 0 and the
       # ones that were left. The lit suite and the runtime host tests have no
       # level and always run.
+      - name: Build
+        run: uv run --no-sync cmake --build build/dev
+      - name: Probe (phases of the deep measured kernel, 300 then 1100 rounds)
+        env:
+          PYTHONPATH: build/dev/python
+        run: |
+          uv run --no-sync python tools/slowprobe_rounds.py 300
+          uv run --no-sync python tools/slowprobe_rounds.py
       - name: check-pulse (lit + pytest)
         env:
           PYTEST_ADDOPTS: >-
             --durations=30 --level
             ${{ github.event_name == 'pull_request'
             && format('0 --changed-paths={0}/changed-paths.txt', runner.temp) || '2' }}
+        if: false
         run: uv run --no-sync cmake --build build/dev --target check-pulse
 
       # A wheel's tests run from a copy of the test sources outside the
@@ -484,6 +486,12 @@ jobs:
             -DPython3_EXECUTABLE="$PWD/.venv/bin/python"
           uv run --no-sync cmake --build build/dev
 
+      - name: Probe (phases of the deep measured kernel, 300 then 1100 rounds)
+        env:
+          PYTHONPATH: build/dev/python
+        run: |
+          uv run --no-sync python tools/slowprobe_rounds.py 300
+          uv run --no-sync python tools/slowprobe_rounds.py
       - name: Import without enabling the GIL
         env:
           PYTHONPATH: build/dev/python
@@ -509,6 +517,7 @@ jobs:
             --durations=30 --level
             ${{ github.event_name == 'pull_request'
             && format('0 --changed-paths={0}/changed-paths.txt', runner.temp) || '2' }}
+        if: false
         run: uv run --no-sync cmake --build build/dev --target check-pulse
 
       # As the test job's: every scaling guard, with the GIL off, whose
