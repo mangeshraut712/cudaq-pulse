@@ -145,6 +145,7 @@ jobs:
         env:
           PYTHONPATH: build/dev/python
         run: |
+          export PYTHONPATH="$PWD/build/dev/python"
           cd examples/transmon
           uv run --no-sync python -c "import cProfile, pstats, runpy, time; p = cProfile.Profile(); t = time.perf_counter(); p.enable(); runpy.run_path('transmon_surface17_flux_cz.py', run_name='__main__'); p.disable(); print('TOTAL', time.perf_counter() - t); s = pstats.Stats(p); s.sort_stats('tottime').print_stats(40); s.sort_stats('cumulative').print_stats(80)"
       - name: check-pulse (lit + pytest)
@@ -490,6 +491,7 @@ jobs:
         env:
           PYTHONPATH: build/dev/python
         run: |
+          export PYTHONPATH="$PWD/build/dev/python"
           cd examples/transmon
           uv run --no-sync python -c "import cProfile, pstats, runpy, time; p = cProfile.Profile(); t = time.perf_counter(); p.enable(); runpy.run_path('transmon_surface17_flux_cz.py', run_name='__main__'); p.disable(); print('TOTAL', time.perf_counter() - t); s = pstats.Stats(p); s.sort_stats('tottime').print_stats(40); s.sort_stats('cumulative').print_stats(80)"
       - name: Import without enabling the GIL
